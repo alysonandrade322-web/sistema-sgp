@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>SGP - Esteira Operacional</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { 
+            --bg-site: #f8fafc; --header-blue: #0f172a; --accent: #2563eb; --border: #e2e8f0;
+            --filter-bg: #1e293b; --executavel: #10b981; --danger: #ef4444; --warning: #f59e0b;
+        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-site); margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        .header { background: var(--header-blue); padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; color: white; flex-shrink: 0; }
+        .nav-controls { display: flex; gap: 12px; align-items: center; }
+        
+        .search-box { background: var(--filter-bg); border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 8px; color: white; font-size: 11px; outline: none; width: 220px; }
+        
+        .btn-multi { background: var(--filter-bg); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; min-width: 150px; }
+        .dropdown-content { display: none; position: absolute; background: white; min-width: 180px; box-shadow: 0px 8px 16px rgba(0,0,0,0.1); z-index: 100; border-radius: 8px; padding: 10px; margin-top: 5px; border: 1px solid var(--border); right: 140px; }
+        .dropdown-content label { display: flex; align-items: center; color: #1e293b; padding: 8px 5px; font-size: 10px; font-weight: 700; cursor: pointer; }
+        .show { display: block; }
+
+        .btn-export { background: #059669; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 10px; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .kpi-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 20px 30px; flex-shrink: 0; }
+        .kpi-card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border-left: 5px solid var(--accent); cursor: pointer; transition: 0.2s; }
+        .kpi-value { font-size: 28px; font-weight: 800; display: block; color: var(--header-blue); margin-bottom: 4px; }
+        .kpi-label { font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; padding: 0 30px 20px; overflow: hidden; }
+        .table-side { background: white; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--border); }
+        .table-wrapper { overflow-y: auto; flex-grow: 1; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+        thead th { position: sticky; top: 0; background: #1e293b; color: white; padding: 14px; text-align: left; z-index: 10; font-size: 9px; text-transform: uppercase; }
+        td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 8px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+        .b-repro { background: #fee2e2; color: var(--danger); }
+        .b-parcial { background: #fff7ed; color: var(--warning); }
+        .b-exec { background: #d1fae5; color: #065f46; }
+
+        .btn-home { position: fixed; bottom: 25px; right: 25px; background: var(--header-blue); color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .btn-acao { color: #10b981; font-weight: 800; font-size: 9px; cursor: pointer; border: none; background: none; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div style="font-weight: 800; display: flex; align-items: center; gap: 8px;">
+            ⚡ ENGETEL – PROGRAMAÇÃO DE OBRAS
+        </div>
+        <div class="nav-controls">
+            <input type="text" id="busca" class="search-box" placeholder="Buscar ID, Município ou Status..." onkeyup="filtrar()">
+            <div class="multi-select-container">
+                <button type="button" class="btn-multi" onclick="toggleDropdown()">DEPTOS: <span id="texto-selecionado">CONSTRUÇÃO</span> <i data-lucide="chevron-down" size="14"></i></button>
+                <div id="dropdown-deptos" class="dropdown-content">
+                    <label><input type="checkbox" value="CONSTRUÇÃO" checked onchange="filtrar()"> CONSTRUÇÃO</label>
+                    <label><input type="checkbox" value="PLPT" onchange="filtrar()"> PLPT</label>
+                    <label><input type="checkbox" value="MANUTENÇÃO" onchange="filtrar()"> MANUTENÇÃO</label>
+                </div>
+            </div>
+            <button class="btn-export" onclick="exportarCSVFiltrado()">Exportar</button>
+        </div>
+    </div>
+
+    <div class="kpi-container">
+        <div class="kpi-card" onclick="setSituacao('TODAS')"><span class="kpi-label">Total Esteira</span><span class="kpi-value" id="val-total">0</span></div>
+        <div class="kpi-card" onclick="setSituacao('REPROGRAMAÇÃO')" style="border-left-color: var(--danger);"><span class="kpi-label">Repro/Cancel</span><span class="kpi-value" id="val-repro" style="color:var(--danger)">0</span></div>
+        <div class="kpi-card" onclick="setSituacao('PARCIAL')" style="border-left-color: var(--warning);"><span class="kpi-label">Parciais</span><span class="kpi-value" id="val-parcial" style="color:var(--warning)">0</span></div>
+        <div class="kpi-card" onclick="setSituacao('SALDO CARTEIRA')" style="border-left-color: var(--executavel);"><span class="kpi-label">Saldo de Carteira</span><span class="kpi-value" id="val-apta" style="color:var(--executavel)">0</span></div>
+    </div>
+
+    <div class="main-content">
+        <div class="table-side"><div class="table-wrapper"><table>
+            <thead><tr>
+                <th>Data Prog.</th>
+                <th>ID Obra</th>
+                <th>Status Real (Carteira)</th>
+                <th>Status Prog.</th>
+                <th>Situação na Esteira</th>
+                <th>Município</th>
+                <th>Observação / Motivo</th>
+                <th>Ação</th>
+            </tr></thead>
+            <tbody id="tabela-corpo"></tbody>
+        </table></div></div>
+    </div>
+
+    <button class="btn-home" onclick="window.location.href='Menu Geral.html'"><i data-lucide="home"></i></button>
+
+    <script>
+        lucide.createIcons();
+        const dbName = "SGP_Database";
+        let todasObras = [];
+        let filtradasAtuais = [];
+        let situacaoAtiva = 'TODAS';
+
+        function toggleDropdown() { document.getElementById("dropdown-deptos").classList.toggle("show"); }
+
+        async function init() {
+            const request = indexedDB.open(dbName, 1);
+            request.onsuccess = async (e) => {
+                const db = e.target.result;
+                const tx = db.transaction("csv_files", "readonly");
+                const store = tx.objectStore("csv_files");
+                const getD = (k) => new Promise(r => { const req = store.get(k); req.onsuccess = () => r(req.result || ""); });
+                const [sRaw, pRaw] = await Promise.all([getD('status'), getD('prog')]);
+
+                if(!sRaw) return;
+                const mapaProg = {};
+                if(pRaw) {
+                    const sepP = pRaw.includes(';') ? ';' : ',';
+                    pRaw.split('\n').slice(1).forEach(l => {
+                        const c = l.split(sepP).map(v => v.trim().toUpperCase());
+                        if(c[0]) mapaProg[c[0]] = { etapa: c[10] || "SEM PROG.", data: c[18] || "-", obs: c[39] || "-" };
+                    });
+                }
+
+                const sepS = sRaw.includes(';') ? ';' : ',';
+                const statusPortaEntrada = ["ORÇAMENTO:APROVADO PELO CLIENTE", "CONSTRUÇÃO:ABERTURA CONTÁBIL", "CONSTRUÇÃO:INÍCIO FÍSICO"];
+                const statusGatilhoRetorno = [...statusPortaEntrada, "PLANEJAMENTO:TOMADA DE PREÇO FINALIZADA", "ORÇAMENTO:ENVIADO P/CLIENTE", "ORÇAMENTO:APROVADO INTERNAMENTE"];
+                const listaBloqueio = ["PARALISAÇÃO", "ENCERRAMENTO", "INDEFERIDA", "CONCLUSÃO FÍSICA", "SUSPENSÃO", "PROJETO EM ANDAMENTO", "ENVIADO PARA APROVAÇÃO INTERNA", "PROJETO DE TERCEIRO", "APROVAÇÃO DE OBRA"];
+
+                todasObras = sRaw.split('\n').slice(1).map(l => {
+                    const c = l.split(sepS).map(v => v.trim().toUpperCase());
+                    if(!c[0] || c[0] === "NUM_OBRA") return null;
+                    const stSis = c[4] || "";
+                    if (listaBloqueio.some(b => stSis.includes(b))) return null; 
+
+                    const p = mapaProg[c[0]];
+                    let sit = "", cls = "", dProg = "DISPONÍVEL", obs = "Aguardando primeira programação", acao = "PROGRAMAR", stProgTxt = "-";
+
+                    const isAptoEntrada = statusPortaEntrada.some(s => stSis.includes(s));
+                    const isGatilhoRetorno = statusGatilhoRetorno.some(s => stSis.includes(s));
+
+                    if (p) {
+                        dProg = p.data; obs = p.obs; acao = "REPROGRAMAR"; stProgTxt = p.etapa;
+                        if (p.etapa.includes("CANCELADA") || p.etapa.includes("REPROVADA") || p.etapa.includes("PARCIAL")) {
+                            sit = p.etapa.includes("PARCIAL") ? "PARCIAL" : "REPROGRAMAÇÃO";
+                            cls = p.etapa.includes("PARCIAL") ? "b-parcial" : "b-repro";
+                        } else if (p.etapa.includes("CONCLU")) {
+                            if (isGatilhoRetorno) {
+                                sit = "REPROGRAMAÇÃO"; cls = "b-repro";
+                                obs = "Etapa concluída, mas obra segue ativa no sistema";
+                            } else return null;
+                        } else return null;
+                    } else if (isAptoEntrada) {
+                        sit = "SALDO CARTEIRA"; cls = "b-exec";
+                    } else return null;
+
+                    return { 
+                        id: c[0], dataProg: dProg, stSis, stProg: stProgTxt, sit, cls, obs, acao,
+                        dep: (c[1].endsWith("0")?"PLPT":c[1].endsWith("1")?"CONSTRUÇÃO":"MANUTENÇÃO"), 
+                        mun: c[3] || "N/D"
+                    };
+                }).filter(Boolean);
+                filtrar();
+            };
+        }
+
+        function filtrar() {
+            const b = document.getElementById('busca').value.toUpperCase();
+            const cb = document.querySelectorAll('#dropdown-deptos input:checked');
+            const deptos = Array.from(cb).map(c => c.value);
+            
+            let base = todasObras.filter(o => (o.id.includes(b) || o.mun.includes(b) || o.stSis.includes(b)) && deptos.includes(o.dep));
+            
+            document.getElementById('texto-selecionado').innerText = deptos.length === 3 ? "TODOS" : (deptos.length === 0 ? "NENHUM" : deptos.join(', '));
+
+            document.getElementById('val-total').innerText = base.length;
+            document.getElementById('val-repro').innerText = base.filter(o => o.sit === "REPROGRAMAÇÃO").length;
+            document.getElementById('val-parcial').innerText = base.filter(o => o.sit === "PARCIAL").length;
+            document.getElementById('val-apta').innerText = base.filter(o => o.sit === "SALDO CARTEIRA").length;
+
+            filtradasAtuais = base.filter(o => situacaoAtiva === 'TODAS' || o.sit === situacaoAtiva);
+
+            document.getElementById('tabela-corpo').innerHTML = filtradasAtuais.map(o => `
+                <tr>
+                    <td style="color:#10b981; font-weight:600">${o.dataProg}</td>
+                    <td style="font-weight:800; color:var(--accent)">${o.id}</td>
+                    <td style="font-size:9px"><b>${o.stSis}</b></td>
+                    <td style="font-size:9px; color:#64748b">${o.stProg}</td>
+                    <td><span class="badge ${o.cls}">${o.sit}</span></td>
+                    <td>${o.mun}</td>
+                    <td style="font-size:9px; color:#64748b; font-style:italic">${o.obs}</td>
+                    <td><button class="btn-acao">${o.acao}</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function setSituacao(s) { situacaoAtiva = s; filtrar(); }
+
+        function exportarCSVFiltrado() {
+            if (filtradasAtuais.length === 0) {
+                alert("Não há dados filtrados para exportar.");
+                return;
+            }
+            let csv = "\ufeffDATA PROG;ID OBRA;STATUS REAL;STATUS PROG;SITUACAO;MUNICIPIO;OBS\n";
+            filtradasAtuais.forEach(o => {
+                csv += `${o.dataProg};${o.id};${o.stSis};${o.stProg};${o.sit};${o.mun};${o.obs}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `Esteira_Filtrada_${situacaoAtiva}.csv`);
+            link.click();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

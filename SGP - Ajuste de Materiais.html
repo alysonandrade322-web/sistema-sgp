@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>SGP - Ajuste de Materiais</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --bg: #f1f5f9; --primary: #0f172a; --accent: #3b82f6; --white: #ffffff; --danger: #ef4444; --success: #10b981; --warning: #f59e0b; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); margin: 0; padding: 20px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .top-bar { 
+            background: var(--primary); color: white; padding: 10px 20px; border-radius: 12px; 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 20px; flex-shrink: 0; height: 55px; 
+        }
+
+        .header-actions { display: flex; gap: 12px; align-items: center; }
+
+        .search-container { position: relative; display: flex; align-items: center; }
+        .search-container i { position: absolute; left: 12px; color: #94a3b8; pointer-events: none; }
+        .search-container input { 
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); 
+            border-radius: 8px; padding: 7px 12px 7px 35px; color: white; font-size: 12px; 
+            outline: none; width: 180px; transition: all 0.2s ease;
+        }
+        .search-container input:focus { background: rgba(255, 255, 255, 0.1); border-color: var(--accent); width: 220px; }
+
+        .btn-export-sutil { 
+            background: transparent; color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); 
+            padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 600; 
+            display: flex; align-items: center; gap: 6px; transition: all 0.2s; 
+        }
+        .btn-export-sutil:hover { background: rgba(16, 185, 129, 0.1); color: var(--success); border-color: var(--success); }
+
+        .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; flex-shrink: 0; }
+        .kpi-card { background: var(--white); padding: 12px; border-radius: 12px; border-bottom: 4px solid var(--accent); box-shadow: 0 2px 4px rgba(0,0,0,0.05); position: relative; cursor: pointer; transition: transform 0.2s; }
+        .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .kpi-card.active-filter { border-bottom-width: 7px; background: #f8fafc; }
+        
+        .kpi-label { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; pointer-events: none; }
+        .kpi-value-container { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; pointer-events: none; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); }
+        .kpi-percent { font-size: 11px; font-weight: 700; color: #94a3b8; }
+        
+        .btn-open-modal { position: absolute; top: 10px; right: 10px; background: none; border: none; color: #cbd5e1; cursor: pointer; padding: 4px; border-radius: 4px; transition: 0.2s; z-index: 10; }
+        .btn-open-modal:hover { color: var(--accent); background: #f1f5f9; }
+
+        .main-layout { display: grid; grid-template-columns: 240px 1fr; gap: 20px; flex-grow: 1; min-height: 0; }
+        .side-panel { background: var(--white); padding: 15px; border-radius: 12px; display: flex; flex-direction: column; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        textarea { width: 100%; flex-grow: 1; border-radius: 8px; border: 1px solid #ddd; padding: 10px; font-size: 11px; resize: none; margin-top: 5px; outline: none; }
+
+        .table-container { background: var(--white); border-radius: 12px; flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .table-header { background: var(--primary); color: white; display: grid; grid-template-columns: 90px 120px 80px 1fr 100px 70px 70px 70px; padding: 12px 20px; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+        .table-scroll { overflow-y: auto; flex-grow: 1; }
+        .table-row { display: grid; grid-template-columns: 90px 120px 80px 1fr 100px 70px 70px 70px; padding: 10px 20px; border-bottom: 1px solid #f1f5f9; font-size: 10px; align-items: center; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .modal-content { background: var(--white); width: 750px; max-height: 80vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+        .modal-header { padding: 16px 20px; background: var(--primary); color: white; display: flex; justify-content: space-between; align-items: center; }
+        .modal-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .modal-table th { background: #f1f5f9; padding: 12px; text-align: left; }
+        .modal-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+
+        #home-btn { position: fixed; bottom: 30px; right: 30px; width: 50px; height: 50px; background: var(--accent); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; box-shadow: 0 10px 20px rgba(0,0,0,0.2); border: 2px solid white; z-index: 1000; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div style="font-size: 14px; letter-spacing: 0.5px;"><strong>⚡ENGETEL - AJUSTE DE MATERIAIS</strong></div>
+        <div class="header-actions">
+            <div class="search-container">
+                <i data-lucide="search" style="width:14px"></i>
+                <input type="text" id="searchId" placeholder="Buscar ID..." onkeyup="filtrarTabelaPorBusca()">
+            </div>
+            <button class="btn-export-sutil" onclick="exportarTabelaPrincipal()">
+                <i data-lucide="download" style="width:13px"></i> EXPORTAR
+            </button>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <div class="side-panel">
+            <label style="font-size: 11px; font-weight: 800;">FILTRAR ID (LOTE):</label>
+            <textarea id="bulkIds" placeholder="Cole os IDs aqui..." onkeyup="processarDados()"></textarea>
+        </div>
+
+        <div class="data-content" style="display: flex; flex-direction: column; overflow: hidden; flex-grow: 1;">
+            <div class="kpi-row">
+                <div class="kpi-card active-filter" id="card-total" onclick="filtrarCards('TOTAL')"><span class="kpi-label">Itens</span><div class="kpi-value-container"><span class="kpi-value" id="kpi-total">0</span></div></div>
+                <div class="kpi-card" id="card-ok" onclick="filtrarCards('OK')"><span class="kpi-label">Material OK</span><div class="kpi-value-container"><span class="kpi-value" id="kpi-ok" style="color:var(--success)">0</span></div></div>
+                <div class="kpi-card" id="card-sem-pend" onclick="filtrarCards('SEM_PEND')">
+                    <button class="btn-open-modal" onclick="event.stopPropagation(); abrirModal('SEM_PEND')"><i data-lucide="layout-list" style="width:14px"></i></button>
+                    <span class="kpi-label">Obras Conformidade</span>
+                    <div class="kpi-value-container"><span class="kpi-value" id="kpi-sem-pend">0</span><span class="kpi-percent" id="perc-sem-pend">0%</span></div>
+                </div>
+                <div class="kpi-card" id="card-com-pend" onclick="filtrarCards('COM_PEND')">
+                    <button class="btn-open-modal" onclick="event.stopPropagation(); abrirModal('COM_PEND')"><i data-lucide="layout-list" style="width:14px"></i></button>
+                    <span class="kpi-label">Obras Pendentes</span>
+                    <div class="kpi-value-container"><span class="kpi-value" id="kpi-com-pend" style="color:var(--warning)">0</span><span class="kpi-percent" id="perc-com-pend">0%</span></div>
+                </div>
+                <div class="kpi-card" id="card-diverg" onclick="filtrarCards('ERRO')"><span class="kpi-label">Divergências</span><div class="kpi-value-container"><span class="kpi-value" id="kpi-erros" style="color:var(--danger)">0</span></div></div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <div>ID Obra</div><div>Localidade</div><div>Código</div><div>Descrição</div><div>Movimento</div><div>Real</div><div>Fiscal</div><div>Situação</div>
+                </div>
+                <div id="corpoTabela" class="table-scroll"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalDetalhes" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle" style="margin:0; font-size:13px;">LISTA DE OBRAS</h3>
+                <button onclick="fecharModal()" style="background:none; border:none; color:white; cursor:pointer;"><i data-lucide="x"></i></button>
+            </div>
+            <div style="overflow-y:auto; flex-grow:1;"><table class="modal-table"><thead><tr><th>ID da Obra</th><th>Localidade</th><th>Status SGP</th><th>Conformidade</th></tr></thead><tbody id="modalTableBody"></tbody></table></div>
+            <div style="padding:15px; background:#f8fafc; display:flex; justify-content:flex-end;"><button class="btn-export-sutil" id="btnExportModal" style="color:var(--primary); border-color:#ddd"><i data-lucide="file-spreadsheet"></i> EXPORTAR LISTA</button></div>
+        </div>
+    </div>
+
+    <a href="Menu Geral.html" id="home-btn"><i data-lucide="home"></i></a>
+
+    <script>
+        const dbName = "SGP_Database";
+        let todosDados = [];
+        let mapaObrasGlobal = {};
+        let filtroCardAtivo = 'TOTAL';
+
+        function formatNum(v) { 
+            if (!v) return 0; 
+            let valor = v.toString().replace(/\./g, '').replace(',', '.').trim(); 
+            return parseFloat(valor) || 0; 
+        }
+
+        async function processarDados() {
+            const input = document.getElementById('bulkIds').value;
+            const filterIds = input.split(/[\n,\s]+/).map(id => id.trim()).filter(id => id !== "");
+            
+            const req = indexedDB.open(dbName, 1);
+            req.onsuccess = async (e) => {
+                const db = e.target.result;
+                const tx = db.transaction(["csv_files"], "readonly");
+                const store = tx.objectStore("csv_files");
+
+                const resMateriais = await new Promise(r => store.get("prev_materiais").onsuccess = ev => r(ev.target.result));
+                const resStatus = await new Promise(r => store.get("status").onsuccess = ev => r(ev.target.result));
+                
+                if (!resMateriais) return;
+
+                const mapaLocalidade = {};
+                if (resStatus) {
+                    resStatus.split('\n').forEach(l => {
+                        const c = l.split(';');
+                        if (c.length > 3) { mapaLocalidade[c[0].trim()] = c[3].trim(); }
+                    });
+                }
+
+                todosDados = []; mapaObrasGlobal = {};
+                const linhas = resMateriais.split('\n');
+
+                linhas.forEach((linha, index) => {
+                    if (index === 0 || !linha.trim()) return;
+                    const col = linha.split(';');
+                    if (col[5]?.trim() !== "171103") return;
+
+                    const fisc = formatNum(col[27]);
+                    if (fisc === 0) return;
+
+                    const idObra = col[7]?.trim() || "N/A";
+                    if (filterIds.length > 0 && !filterIds.includes(idObra)) return;
+
+                    const local = mapaLocalidade[idObra] || "N/A";
+                    const statusAC = (col[28] || "").toUpperCase();
+                    const real = statusAC.includes("DESAT") ? (formatNum(col[22]) + formatNum(col[24])) : (formatNum(col[22]) - formatNum(col[24]));
+                    const erro = Math.abs(real - fisc) > 0.05;
+
+                    const item = {
+                        idObra, localidade: local, status: col[0] || "S/S", cod: col[18] || "", desc: col[19] || "",
+                        mov: statusAC, real, fisc, sit: erro ? (real > fisc ? "DMA" : "RMA") : "OK", temErro: erro
+                    };
+
+                    todosDados.push(item);
+                    if (!mapaObrasGlobal[idObra]) { mapaObrasGlobal[idObra] = { id: idObra, localidade: local, status: item.status, total: 0, ok: 0, pendente: false }; }
+                    mapaObrasGlobal[idObra].total++;
+                    if (!erro) mapaObrasGlobal[idObra].ok++;
+                    if (erro) mapaObrasGlobal[idObra].pendente = true;
+                });
+                atualizarInterface();
+            };
+        }
+
+        function filtrarCards(tipo) {
+            filtroCardAtivo = tipo;
+            document.querySelectorAll('.kpi-card').forEach(c => c.classList.remove('active-filter'));
+            const cardMap = { 'TOTAL': 'card-total', 'OK': 'card-ok', 'SEM_PEND': 'card-sem-pend', 'COM_PEND': 'card-com-pend', 'ERRO': 'card-diverg' };
+            document.getElementById(cardMap[tipo]).classList.add('active-filter');
+            atualizarInterface();
+        }
+
+        function filtrarTabelaPorBusca() {
+            const termo = document.getElementById('searchId').value.toUpperCase();
+            document.querySelectorAll('#corpoTabela .table-row').forEach(linha => {
+                linha.style.display = linha.children[0].innerText.toUpperCase().includes(termo) ? 'grid' : 'none';
+            });
+        }
+
+        function atualizarInterface() {
+            let cSem = 0, cCom = 0;
+            const listaObras = Object.values(mapaObrasGlobal);
+            listaObras.forEach(o => { if (o.pendente) cCom++; else cSem++; });
+            
+            document.getElementById('kpi-total').innerText = todosDados.length;
+            document.getElementById('kpi-ok').innerText = todosDados.filter(d => !d.temErro).length;
+            document.getElementById('kpi-erros').innerText = todosDados.filter(d => d.temErro).length;
+            document.getElementById('kpi-sem-pend').innerText = cSem;
+            document.getElementById('perc-sem-pend').innerText = listaObras.length > 0 ? ((cSem/listaObras.length)*100).toFixed(1) + '%' : '0%';
+            document.getElementById('kpi-com-pend').innerText = cCom;
+            document.getElementById('perc-com-pend').innerText = listaObras.length > 0 ? ((cCom/listaObras.length)*100).toFixed(1) + '%' : '0%';
+
+            let dadosExibir = [...todosDados];
+            if (filtroCardAtivo === 'OK') dadosExibir = todosDados.filter(d => !d.temErro);
+            if (filtroCardAtivo === 'ERRO') dadosExibir = todosDados.filter(d => d.temErro);
+            if (filtroCardAtivo === 'SEM_PEND') dadosExibir = todosDados.filter(d => !mapaObrasGlobal[d.idObra].pendente);
+            if (filtroCardAtivo === 'COM_PEND') dadosExibir = todosDados.filter(d => mapaObrasGlobal[d.idObra].pendente);
+
+            document.getElementById('corpoTabela').innerHTML = dadosExibir.map(d => `
+                <div class="table-row">
+                    <div style="font-weight:800">${d.idObra}</div><div style="color:var(--accent); font-weight:700">${d.localidade}</div>
+                    <div style="color:#64748b">${d.cod}</div><div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${d.desc}">${d.desc}</div>
+                    <div style="font-size:8px">${d.mov}</div><div style="font-weight:700">${d.real.toFixed(1)}</div>
+                    <div style="font-weight:700">${d.fisc.toFixed(1)}</div><div style="font-weight:800; color:${d.temErro ? 'var(--danger)' : 'var(--success)'}">${d.sit}</div>
+                </div>
+            `).join('');
+            filtrarTabelaPorBusca();
+        }
+
+        function exportarTabelaPrincipal() {
+            const termo = document.getElementById('searchId').value.toUpperCase();
+            let dados = [...todosDados];
+            if (filtroCardAtivo === 'OK') dados = todosDados.filter(d => !d.temErro);
+            if (filtroCardAtivo === 'ERRO') dados = todosDados.filter(d => d.temErro);
+            if (termo) dados = dados.filter(d => d.idObra.toUpperCase().includes(termo));
+
+            let csv = "\ufeffID Obra;Localidade;Código;Descrição;Movimento;Real;Fiscal;Situação\n";
+            dados.forEach(d => csv += `${d.idObra};${d.localidade};${d.cod};${d.desc.replace(/;/g,',')};${d.mov};${d.real.toFixed(1)};${d.fisc.toFixed(1)};${d.sit}\n`);
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            link.download = `Relatorio_Ajuste_Materiais.csv`; link.click();
+        }
+
+        function abrirModal(tipo) {
+            const lista = Object.values(mapaObrasGlobal).filter(o => tipo === 'COM_PEND' ? o.pendente : !o.pendente);
+            document.getElementById('modalTitle').innerText = tipo === 'COM_PEND' ? "OBRAS COM PENDÊNCIA" : "OBRAS EM CONFORMIDADE";
+            document.getElementById('modalTableBody').innerHTML = lista.map(o => `<tr><td style="font-weight:800">${o.id}</td><td style="color:var(--accent); font-weight:700">${o.localidade}</td><td>${o.status}</td><td style="font-weight:700; color:${o.pendente ? 'var(--warning)' : 'var(--success)'}">${((o.ok/o.total)*100).toFixed(0)}%</td></tr>`).join('');
+            document.getElementById('modalDetalhes').style.display = 'flex';
+        }
+
+        function fecharModal() { document.getElementById('modalDetalhes').style.display = 'none'; }
+        lucide.createIcons();
+        window.onload = processarDados;
+    </script>
+</body>
+</html>

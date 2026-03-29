@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGP - Central de Importação Inteligente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-deep: #020617; 
+            --accent: #3b82f6; 
+            --glass: rgba(15, 23, 42, 0.85); 
+            --border: rgba(255, 255, 255, 0.1); 
+            --text-main: #f8fafc; 
+            --text-dim: #94a3b8; 
+            --success: #10b981; 
+            --danger: #ef4444; 
+        }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: var(--bg-deep); 
+            color: var(--text-main); 
+            height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin: 0; 
+            overflow: hidden; 
+        }
+
+        /* Container Principal com transição suave */
+        .container { 
+            width: 90%; 
+            max-width: 800px; 
+            z-index: 10; 
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+
+        /* Área de Arraste (Drop Zone) */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 40px;
+            padding: 80px 40px;
+            background: rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Feedback visual ao arrastar arquivos sobre a página */
+        .drop-zone:hover, body.drag-active .drop-zone {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.05);
+            transform: scale(1.02);
+        }
+
+        .drop-zone h2 { font-weight: 800; font-size: 2.2rem; margin: 10px 0; letter-spacing: -1px; }
+        .drop-zone p { color: var(--text-dim); font-size: 1rem; }
+        
+        .icon-cloud { 
+            font-size: 5rem; 
+            margin-bottom: 20px; 
+            filter: grayscale(1) opacity(0.5); 
+            transition: 0.4s; 
+        }
+        .drop-zone:hover .icon-cloud, body.drag-active .icon-cloud { 
+            filter: grayscale(0) opacity(1); 
+            transform: translateY(-15px); 
+        }
+
+        /* Grid de Status (Oculto por padrão) */
+        .status-container {
+            display: none;
+            margin-top: 35px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(30px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .card-mini {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .card-mini.loaded { border-color: var(--success); background: rgba(16, 185, 129, 0.05); }
+
+        .label-base { font-size: 10px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+        .status-txt { font-size: 11px; font-weight: 600; }
+        .data-txt { font-size: 9px; color: var(--text-dim); margin-top: 4px; font-family: monospace; }
+
+        /* Botões de Controle Superiores */
+        .controls { position: fixed; top: 40px; right: 40px; display: flex; gap: 15px; z-index: 100; }
+        .btn-ui {
+            background: var(--glass); border: 1px solid var(--border);
+            color: var(--text-main); padding: 12px 24px; border-radius: 14px;
+            font-size: 11px; font-weight: 800; cursor: pointer; transition: 0.3s;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-ui:hover { background: var(--border); transform: translateY(-2px); }
+        .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
+
+        /* Botão Home Flutuante */
+        #home-btn { 
+            position: fixed; bottom: 40px; right: 40px; 
+            width: 60px; height: 60px; background: var(--accent); 
+            border-radius: 50%; display: flex; justify-content: center; 
+            align-items: center; text-decoration: none; font-size: 28px; 
+            border: 4px solid white; color: white; 
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+            transition: 0.3s;
+        }
+        #home-btn:hover { transform: scale(1.1) rotate(-10deg); }
+
+        .file-input { position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 5; }
+    </style>
+</head>
+<body ondragover="event.preventDefault(); document.body.classList.add('drag-active')" 
+      ondragleave="document.body.classList.remove('drag-active')" 
+      ondrop="handleDrop(event)">
+
+    <div class="controls">
+        <button class="btn-ui" onclick="toggleStatus()">📊 Status das Bases</button>
+        <button class="btn-ui btn-danger" onclick="limparTudo()">🗑️ Limpar Tudo</button>
+    </div>
+
+    <div class="container" id="mainContainer">
+        <div class="drop-zone">
+            <input type="file" class="file-input" multiple onchange="tratarSelecao(this)">
+            <div class="icon-cloud">📂</div>
+            <h2>ARRASTE AS BASES AQUI</h2>
+            <p></p>
+        </div>
+
+        <div class="status-container" id="statusGrid">
+            </div>
+    </div>
+
+    <a href="Menu Geral.html" id="home-btn">🏠</a>
+
+    <script>
+        const dbName = "SGP_Database";
+        
+        // Mapeamento Oficial de Nomes Fixos
+        const basesMapping = [
+            { key: 'prog', fileMatch: 'Base_Prio', label: 'PROGRAMAÇÃO' },
+            { key: 'reprog', fileMatch: 'Base_Orca_Materiais', label: 'ORÇA. MATERIAIS' }, 
+            { key: 'orcamento', fileMatch: 'Base_Orca_Mao_de_Obra', label: 'ORÇA. MÃO DE OBRA' },
+            { key: 'estoque', fileMatch: 'Base_Estoque', label: 'ESTOQUE' },
+            { key: 'tci', fileMatch: 'Base_TCI', label: 'TCI' },
+            { key: 'resp', fileMatch: 'Base_Medicao_Responsaveis', label: 'RESPONSÁVEIS' },
+            { key: 'status', fileMatch: 'Base_Status', label: 'STATUS' },
+            { key: 'prev_materiais', fileMatch: 'Base_Previsto_Realizado', label: 'PREV. VS REAL.' },
+            { key: 'faturamento', fileMatch: 'Base_Faturamento', label: 'FATURAMENTO' }
+        ];
+
+        function abrirDB(callback) {
+            const req = indexedDB.open(dbName, 1);
+            req.onupgradeneeded = (e) => { 
+                if (!e.target.result.objectStoreNames.contains("csv_files")) 
+                    e.target.result.createObjectStore("csv_files"); 
+            };
+            req.onsuccess = (e) => callback(e.target.result);
+        }
+
+        function normalizar(txt) {
+            return txt.toUpperCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(".CSV", "")
+                .replace(/[^A-Z0-9]/g, "");
+        }
+
+        function toggleStatus() {
+            const grid = document.getElementById('statusGrid');
+            grid.style.display = (grid.style.display === 'grid') ? 'none' : 'grid';
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault();
+            document.body.classList.remove('drag-active');
+            processarArquivos(e.dataTransfer.files);
+        }
+
+        function tratarSelecao(input) {
+            processarArquivos(input.files);
+            input.value = "";
+        }
+
+        async function processarArquivos(filesList) {
+            const files = Array.from(filesList);
+            let count = 0;
+            for (const file of files) {
+                const nomeArquivoNorm = normalizar(file.name);
+                const match = basesMapping.find(b => {
+                    const termoNorm = normalizar(b.fileMatch);
+                    return nomeArquivoNorm === termoNorm || nomeArquivoNorm.includes(termoNorm);
+                });
+                if (match) {
+                    await lerEGravarFile(file, match.key);
+                    count++;
+                }
+            }
+            if(count > 0) {
+                renderizarStatus();
+                document.getElementById('statusGrid').style.display = 'grid';
+                alert(`${count} base(s) atualizada(s) com sucesso!`);
+            } else {
+                alert("Nenhuma base compatível detectada. Verifique os nomes!");
+            }
+        }
+
+        function lerEGravarFile(file, tipo) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const decoder = new TextDecoder("iso-8859-1");
+                    const texto = decoder.decode(e.target.result);
+                    abrirDB(db => {
+                        const tx = db.transaction(["csv_files"], "readwrite");
+                        tx.objectStore("csv_files").put(texto, tipo);
+                        tx.oncomplete = () => {
+                            localStorage.setItem('data_' + tipo, new Date().toLocaleString('pt-BR'));
+                            resolve();
+                        };
+                    });
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function renderizarStatus() {
+            const grid = document.getElementById('statusGrid');
+            grid.innerHTML = "";
+            abrirDB(db => {
+                const store = db.transaction(["csv_files"], "readonly").objectStore("csv_files");
+                basesMapping.forEach(b => {
+                    const req = store.get(b.key);
+                    req.onsuccess = () => {
+                        const carregado = !!req.result;
+                        const data = localStorage.getItem('data_' + b.key) || "---";
+                        const card = document.createElement('div');
+                        card.className = `card-mini ${carregado ? 'loaded' : ''}`;
+                        card.innerHTML = `
+                            <span class="label-base">${b.label}</span>
+                            <span class="status-txt" style="color:${carregado ? 'var(--success)' : 'var(--text-dim)'}">
+                                ${carregado ? '✓ CARREGADO' : 'AGUARDANDO'}
+                            </span>
+                            <span class="data-txt">${data}</span>
+                        `;
+                        grid.appendChild(card);
+                    };
+                });
+            });
+        }
+
+        function limparTudo() {
+            if(!confirm("Tem certeza que deseja apagar todas as bases importadas?")) return;
+            abrirDB(db => {
+                const tx = db.transaction(["csv_files"], "readwrite");
+                const store = tx.objectStore("csv_files");
+                basesMapping.forEach(b => { 
+                    store.delete(b.key); 
+                    localStorage.removeItem('data_' + b.key); 
+                });
+                tx.oncomplete = () => {
+                    renderizarStatus();
+                    alert("Sistema reiniciado. Todas as bases foram apagadas.");
+                };
+            });
+        }
+
+        window.onload = renderizarStatus;
+    </script>
+</body>
+</html>

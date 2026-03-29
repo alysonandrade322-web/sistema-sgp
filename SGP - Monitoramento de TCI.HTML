@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>SGP - Gestão Corporativa TCI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        :root { 
+            --bg-body: #f1f5f9; --navy-corporate: #0f172a; --accent-blue: #2563eb;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-body); height: 100vh; overflow: hidden; }
+        .layout-grid { display: flex; flex-direction: column; height: 100vh; }
+        header { background: var(--navy-corporate); padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; gap: 20px; }
+        .logo-area { display: flex; align-items: center; gap: 10px; color: white; font-weight: 700; font-size: 13px; white-space: nowrap; }
+        .top-filters { display: flex; gap: 10px; align-items: center; flex-grow: 1; justify-content: flex-end; }
+        
+        /* Estilo da Busca Global */
+        .search-box { position: relative; display: flex; align-items: center; background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 4px 10px; width: 250px; }
+        .search-box input { background: transparent; border: none; color: white; font-size: 11px; outline: none; width: 100%; margin-left: 8px; }
+        .search-box i { color: #94a3b8; width: 14px; height: 14px; }
+
+        .select-top { background: #1e293b; color: white; border: 1px solid #334155; padding: 5px 10px; border-radius: 6px; font-size: 11px; outline: none; }
+        .kpi-container { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; padding: 15px 24px; flex-shrink: 0; }
+        .kpi-card { background: white; padding: 15px; border-radius: 12px; box-shadow: var(--card-shadow); border-bottom: 4px solid #e2e8f0; }
+        .kpi-label { font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 5px; }
+        .kpi-value { font-size: 24px; font-weight: 700; color: #1e293b; }
+        .dashboard-body { display: grid; grid-template-columns: 320px 1fr; gap: 15px; padding: 0 24px 15px; flex-grow: 1; min-height: 0; }
+        .charts-column { display: flex; flex-direction: column; gap: 15px; min-height: 0; }
+        .chart-container { background: white; border-radius: 12px; padding: 15px; box-shadow: var(--card-shadow); flex: 1; display: flex; flex-direction: column; min-height: 0; }
+        .chart-title { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 10px; text-align: center; }
+        .data-table-container { background: white; border-radius: 12px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+        .table-wrapper { flex-grow: 1; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed; }
+        th { position: sticky; top: 0; background: var(--navy-corporate); z-index: 10; padding: 12px 8px; text-align: left; border-bottom: 2px solid var(--accent-blue); }
+        .th-content { display: flex; flex-direction: column; gap: 4px; }
+        .th-label { font-size: 9.5px; font-weight: 800; color: #ffffff; text-transform: uppercase; letter-spacing: 0.3px; }
+        .sel-table { border: 1px solid #334155; background: #1e293b; border-radius: 4px; font-size: 10px; padding: 3px; color: #f1f5f9; font-weight: 600; outline: none; width: 95%; }
+        td { padding: 12px 8px; border-bottom: 1px solid #f1f5f9; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        tbody tr:nth-child(even) { background-color: #f8fafc; }
+        tbody tr:hover { background-color: #f1f5f9; }
+        .status-tag { font-weight: 800; font-size: 9px; padding: 4px 8px; border-radius: 4px; text-transform: uppercase; }
+        .txt-reprova { color: var(--danger); background: #fef2f2; }
+        .txt-aprovado { color: var(--success); background: #f0fdf4; }
+        .txt-analise { color: var(--warning); background: #fffbeb; }
+        .btn-home { position: fixed; bottom: 25px; right: 25px; width: 50px; height: 50px; background: var(--accent-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 15px rgba(37, 99, 235, 0.4); border: 3px solid white; cursor: pointer; color: white; z-index: 1000; }
+    </style>
+</head>
+<body>
+    <div class="btn-home" onclick="window.location.href='Menu Geral.html'"><i data-lucide="home"></i></div>
+    <div class="layout-grid">
+        <header>
+            <div class="logo-area">⚡ ENGETEL – MONITORAMENTO DE TCI</div>
+            <div class="top-filters">
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="main-search" placeholder="Buscar Obra, Município ou Status..." oninput="render()">
+                </div>
+                <select id="f-ano" class="select-top" onchange="aplicarFiltros()"><option value="GERAL">ANO: TODOS</option></select>
+                <select id="f-mes" class="select-top" onchange="aplicarFiltros()"><option value="GERAL">MÊS: TODOS</option></select>
+                <button onclick="exportarCSV()" style="background:#059669; border:none; color:white; padding:6px 15px; border-radius:6px; font-size:10px; font-weight:700; cursor:pointer;">EXPORTAR</button>
+            </div>
+        </header>
+
+        <section class="kpi-container">
+            <div class="kpi-card" style="border-color: var(--success);"><div class="kpi-label">Aprov. Primeira</div><div class="kpi-value" id="kpi-ap1">0</div></div>
+            <div class="kpi-card" style="border-color: var(--accent-blue);"><div class="kpi-label">Total Apres.</div><div class="kpi-value" id="kpi-total">0</div></div>
+            <div class="kpi-card" style="border-color: var(--danger);"><div class="kpi-label">Atu. Reprov.</div><div class="kpi-value" id="kpi-reprov">0</div></div>
+            <div class="kpi-card" style="border-color: var(--warning);"><div class="kpi-label">Em Análise</div><div class="kpi-value" id="kpi-analise">0</div></div>
+            <div class="kpi-card" style="border-color: #64748b;"><div class="kpi-label">Hist. Reprovas</div><div class="kpi-value" id="kpi-trep">0</div></div>
+            <div class="kpi-card" style="border-color: #1e293b;"><div class="kpi-label">Aprovação Final</div><div class="kpi-value" id="kpi-final">0</div></div>
+        </section>
+
+        <main class="dashboard-body">
+            <aside class="charts-column">
+                <div class="chart-container"><div class="chart-title">Status Geral</div><div style="flex:1;"><canvas id="chartS"></canvas></div></div>
+                <div class="chart-container"><div class="chart-title">Eficiência Responsável</div><div style="flex:1;"><canvas id="chartR"></canvas></div></div>
+            </aside>
+            <div class="data-table-container">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:10%"><div class="th-content"><span class="th-label">Obra</span><select id="t-obra" class="sel-table" onchange="render()"><option value="TUDO">TUDO</option></select></div></th>
+                                <th style="width:12%"><div class="th-content"><span class="th-label">Município</span><select id="t-mun" class="sel-table" onchange="render()"><option value="TUDO">TUDO</option></select></div></th>
+                                <th style="width:14%"><div class="th-content"><span class="th-label">Responsável</span><select id="t-resp" class="sel-table" onchange="render()"><option value="TUDO">TUDO</option></select></div></th>
+                                <th style="width:12%"><div class="th-content"><span class="th-label">Apresent.</span></div></th>
+                                <th style="width:12%"><div class="th-content"><span class="th-label">Reprova</span></div></th>
+                                <th style="width:12%"><div class="th-content"><span class="th-label">Reapres.</span></div></th>
+                                <th style="width:12%"><div class="th-content"><span class="th-label">Aprov.</span></div></th>
+                                <th style="width:10%"><div class="th-content"><span class="th-label">Status</span><select id="t-status" class="sel-table" onchange="render()"><option value="TUDO">TUDO</option></select></div></th>
+                                <th style="width:6%"><div class="th-content"><span class="th-label">Dias</span></div></th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-tci"></tbody>
+                    </table>
+                </div>
+                <div id="footer-stats" style="padding:10px; font-size:10px; color:#94a3b8; text-align:right; border-top:1px solid #f1f5f9; background:#fff;"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        Chart.register(ChartDataLabels);
+
+        const dbName = "SGP_Database";
+        let baseTCI = [], filtradosMes = [], expurgos = new Set(), mapaR = {}, mapaMun = {};
+        let cS = null, cR = null;
+        const meses = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
+
+        function dna(t) { return t ? t.toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim() : ""; }
+
+        // Função de conversão robusta para timestamps
+        function parseDateTime(str) {
+            if (!str || str === "-" || str === "") return null;
+            try {
+                const [data, hora] = str.split(' ');
+                const [d, m, y] = data.split('/');
+                return new Date(`${y}-${m}-${d}T${hora || '00:00'}`);
+            } catch(e) { return null; }
+        }
+
+        async function init() {
+            const db = await new Promise(r => { const req = indexedDB.open(dbName, 1); req.onsuccess = e => r(e.target.result); });
+            const s = db.transaction(["csv_files"], "readonly").objectStore("csv_files");
+
+            const rStatus = s.get("status");
+            rStatus.onsuccess = () => {
+                if(rStatus.result) rStatus.result.split('\n').forEach(row => {
+                    const c = row.split(row.includes(';')?';':',');
+                    if(c[0]) {
+                        const id = c[0].trim();
+                        mapaMun[id] = c[3] ? c[3].trim().toUpperCase() : "N/D";
+                        const stLogic = dna(c[4]);
+                        if(stLogic.includes("PARALISA") || stLogic.includes("SUSPEN") || stLogic.includes("INDEFERIDA")) expurgos.add(id);
+                    }
+                });
+                const rResp = s.get("resp");
+                rResp.onsuccess = () => {
+                    if(rResp.result) rResp.result.split('\n').slice(1).forEach(l => {
+                        const v = l.split(l.includes(';')?';':',');
+                        if(v[2]) mapaR[v[2].trim()] = v[6]?.trim().split(' ')[0].toUpperCase() || "N/A";
+                    });
+                    const rTCI = s.get("tci");
+                    rTCI.onsuccess = () => { if(rTCI.result) process(rTCI.result); };
+                };
+            };
+        }
+
+        function process(csv) {
+            const l = csv.split('\n').filter(x => x.trim() !== "");
+            const sep = l[0].includes(';') ? ';' : ',';
+            const cab = l[0].split(sep).map(c => c.trim().toUpperCase().replace(/[".]/g, ''));
+            baseTCI = l.slice(1).map(row => {
+                const v = row.split(sep);
+                return cab.reduce((o, c, i) => { o[c] = v[i]?.trim() || ""; return o; }, {});
+            }).filter(d => ((d.COD_EMPREITEIRA || d.ID_EMPREITEIRA) === "171103") && !expurgos.has(d.NUM_OBRA?.trim()));
+
+            const anos = [...new Set(baseTCI.map(d => d.DT_APRESENTACAO?.split('/')[2]?.split(' ')[0]).filter(a => a))].sort();
+            document.getElementById('f-ano').innerHTML = `<option value="GERAL">ANO: TODOS</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+            document.getElementById('f-mes').innerHTML = `<option value="GERAL">MÊS: TODOS</option>` + meses.map(m => `<option value="${m}">${m}</option>`).join('');
+            aplicarFiltros();
+        }
+
+        function aplicarFiltros() {
+            const fa = document.getElementById('f-ano').value;
+            const fm = document.getElementById('f-mes').value;
+            const hoje = new Date();
+
+            filtradosMes = baseTCI.map(d => {
+                const p = d.DT_APRESENTACAO?.split('/');
+                const m = p ? meses[parseInt(p[1]) - 1] : null;
+                const a = p ? p[2]?.split(' ')[0] : null;
+                const r = mapaR[d.NUM_OBRA?.trim()] || "N/A";
+                const mun = mapaMun[d.NUM_OBRA?.trim()] || "N/A";
+
+                const dtApres = parseDateTime(d.DT_APRESENTACAO);
+                const dtReprov = parseDateTime(d.DT_ULTIMA_REPROVACAO);
+                const dtReapres = parseDateTime(d.DT_ULTIMA_REAPRESENTACAO);
+                const dtAprov = parseDateTime(d.DT_ULTIMA_APROVACAO);
+
+                // Lógica de Status: Reapresentação > Reprova
+                let st = "EM ANÁLISE";
+                if (dtAprov) st = "APROVADO";
+                else if (dtReapres && dtReprov && dtReapres > dtReprov) st = "EM ANÁLISE";
+                else if (dtReprov) st = "REPROVADA";
+
+                // Lógica de DIAS: Contagem a partir do evento mais recente (Apres, Reprov ou Reapres)
+                const datasParaContagem = [dtApres, dtReprov, dtReapres].filter(x => x !== null);
+                const dtMaisRecente = datasParaContagem.length > 0 ? new Date(Math.max(...datasParaContagem)) : null;
+                const diasDecorridos = dtAprov ? 0 : (dtMaisRecente ? Math.floor((hoje - dtMaisRecente) / (1000 * 60 * 60 * 24)) : 0);
+
+                return { 
+                    ...d, 
+                    mesT: m, 
+                    anoT: a, 
+                    resp: r, 
+                    mun, 
+                    st, 
+                    isAp1: (!!dtAprov && !dtReapres), 
+                    isRepHist: !!dtReprov, 
+                    dias: diasDecorridos 
+                };
+            }).filter(d => (fa === "GERAL" || d.anoT === fa) && (fm === "GERAL" || d.mesT === fm));
+
+            // Atualização dos dropdowns da tabela
+            const updateDrop = (id, key) => {
+                const vals = [...new Set(filtradosMes.map(x => x[key]))].sort();
+                document.getElementById(id).innerHTML = `<option value="TUDO">TUDO</option>` + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+            };
+            updateDrop('t-obra', 'NUM_OBRA'); updateDrop('t-mun', 'mun'); updateDrop('t-resp', 'resp'); updateDrop('t-status', 'st');
+            render();
+        }
+
+        function render() {
+            const fSearch = dna(document.getElementById('main-search').value);
+            const fObra = document.getElementById('t-obra').value;
+            const fMun = document.getElementById('t-mun').value;
+            const fResp = document.getElementById('t-resp').value;
+            const fStat = document.getElementById('t-status').value;
+
+            const final = filtradosMes.filter(d => {
+                // Filtro da Busca Global
+                const matchSearch = !fSearch || (dna(d.NUM_OBRA).includes(fSearch) || dna(d.mun).includes(fSearch) || dna(d.st).includes(fSearch));
+                return matchSearch && (fObra === "TUDO" || d.NUM_OBRA === fObra) && (fMun === "TUDO" || d.mun === fMun) && (fResp === "TUDO" || d.resp === fResp) && (fStat === "TUDO" || d.st === fStat);
+            });
+
+            let k = { ap1:0, tot:final.length, rep:0, ana:0, fin:0, trep:0 }, h = "", perf = {};
+            final.forEach((d, i) => {
+                if(!perf[d.resp]) perf[d.resp] = { t:0, a:0 };
+                perf[d.resp].t++;
+                if(d.st === "APROVADO") { k.fin++; if(d.isAp1) { k.ap1++; perf[d.resp].a++; } }
+                else if(d.st === "REPROVADA") k.rep++;
+                else k.ana++;
+                if(d.isRepHist) k.trep++;
+                
+                if(i < 100) {
+                    const cS = d.st === "APROVADO" ? "txt-aprovado" : (d.st === "REPROVADA" ? "txt-reprova" : "txt-analise");
+                    h += `<tr><td><a class="obra-link">${d.NUM_OBRA}</a></td><td>${d.mun}</td><td style="font-weight:600;">${d.resp}</td><td>${d.DT_APRESENTACAO || '-'}</td><td>${d.DT_ULTIMA_REPROVACAO || '-'}</td><td>${d.DT_ULTIMA_REAPRESENTACAO || '-'}</td><td>${d.DT_ULTIMA_APROVACAO || '-'}</td><td><span class="status-tag ${cS}">${d.st}</span></td><td style="color:${d.dias > 15 ? 'red' : 'inherit'}; font-weight:700;">${d.dias} D</td></tr>`;
+                }
+            });
+
+            document.getElementById('kpi-total').innerText = k.tot; document.getElementById('kpi-final').innerText = k.fin; document.getElementById('kpi-reprov').innerText = k.rep; document.getElementById('kpi-analise').innerText = k.ana; document.getElementById('kpi-ap1').innerText = k.ap1; document.getElementById('kpi-trep').innerText = k.trep;
+            document.getElementById('lista-tci').innerHTML = h;
+            document.getElementById('footer-stats').innerHTML = `Exibindo <b>${Math.min(100, final.length)}</b> de <b>${final.length}</b> obras filtradas.`;
+            draw(k, perf);
+        }
+
+        function draw(k, p) {
+            if(cS) cS.destroy();
+            cS = new Chart(document.getElementById('chartS'), { type: 'bar', data: { labels:['APROV','ANÁLISE','REPROV'], datasets:[{ data:[k.fin, k.ana, k.rep], backgroundColor:['#10b981','#fcd34d','#ef4444'], borderRadius:8, barThickness:40 }] }, options: { maintainAspectRatio:false, layout: { padding: { top: 30 } }, plugins:{ legend:{display:false}, datalabels:{ display: true, color:'#1e293b', anchor:'end', align:'top', offset: 4, font:{weight:'800', size:12}} }, scales:{ y:{display:false, beginAtZero:true}, x:{grid:{display:false}, ticks:{font:{weight:'600', size:10}}} } } });
+            if(cR) cR.destroy();
+            const lb = Object.keys(p).slice(0, 5);
+            cR = new Chart(document.getElementById('chartR'), { type: 'bar', data: { labels:lb, datasets:[{ data:lb.map(r => p[r].t > 0 ? ((p[r].a/p[r].t)*100).toFixed(0) : 0), backgroundColor:'#2563eb', borderRadius:5, barPercentage:0.6 }] }, options: { indexAxis:'y', maintainAspectRatio:false, plugins:{ legend:{display:false}, datalabels:{display: true, color:'white', align:'center', anchor:'center', font:{weight:'700', size:10}, formatter: v => v+'%'} }, scales:{ x:{display:false, max:115}, y:{grid:{display:false}, ticks:{color:'#475569', font:{weight:'600', size:10}}} } } });
+        }
+
+        function exportarCSV() {
+            let c = "\ufeffOBRA;MUNICIPIO;RESPONSAVEL;APRESENTACAO;REPROVA;REAPRES;APROVACAO;STATUS;DIAS\n";
+            filtradosMes.forEach(d => { c += `${d.NUM_OBRA};${d.mun};${d.resp};${d.DT_APRESENTACAO};${d.DT_ULTIMA_REPROVACAO};${d.DT_ULTIMA_REAPRESENTACAO};${d.DT_ULTIMA_APROVACAO};${d.st};${d.dias}\n`; });
+            const b = new Blob([c], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `TCI_CORPORATIVO_DETALHADO.csv`; a.click();
+        }
+        window.onload = init;
+    </script>
+</body>
+</html>

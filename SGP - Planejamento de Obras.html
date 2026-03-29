@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>SGP - Planejamento Oficial Engetel</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --header-bg: #0f172a; --body-bg: #f1f5f9; 
+            --c-concluida: #10b981; --c-parcial: #34d399; --c-execucao: #f59e0b; 
+            --c-programada: #3b82f6; --c-cancelada: #94a3b8; --c-aprovacao: #6366f1;
+            --c-reprovada: #ef4444; 
+            --time-bg: #222e3f; --time-text: #fbbf24;
+            --hoje-bg: rgba(59, 130, 246, 0.1);
+            --hoje-border: #3b82f6;
+            --input-bg: #1e293b; /* Fundo dos inputs e selects */
+        }
+
+        body, html { margin: 0; padding: 0; height: 100vh; font-family: 'Inter', sans-serif; background: var(--body-bg); overflow: hidden; }
+        .layout { display: flex; flex-direction: column; height: 100vh; }
+
+        header { background: var(--header-bg); padding: 12px 25px; color: white; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .controls { display: flex; gap: 10px; align-items: center; }
+        
+        .btn-ui { background: #1e3a8a; border: none; color: white; padding: 8px 15px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; min-width: 110px; justify-content: center; }
+        .btn-ui.active { background: #2563eb; box-shadow: 0 0 10px rgba(37, 99, 235, 0.4); }
+        
+        /* Ajuste nos Inputs e Selects */
+        .input-ui { 
+            background: var(--input-bg); 
+            border: 1px solid rgba(255,255,255,0.2); 
+            color: white; 
+            padding: 8px 12px; 
+            border-radius: 6px; 
+            font-size: 11px; 
+            outline: none;
+            cursor: pointer;
+        }
+        
+        /* Estilização das opções dentro do Select para evitar o fundo branco */
+        select.input-ui option {
+            background-color: var(--input-bg);
+            color: white;
+        }
+
+        /* DASHBOARD */
+        .dashboard-top { background: white; padding: 15px 25px 10px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+        .kpi-container { display: flex; gap: 12px; margin-bottom: 12px; }
+        .kpi-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 15px; flex: 1; display: flex; justify-content: space-between; align-items: center; border-bottom-width: 4px; cursor: pointer; }
+        .kpi-label { font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: #1e293b; }
+
+        .kpi-total { border-bottom-color: #cbd5e1; }
+        .kpi-concluida { border-bottom-color: var(--c-concluida); }
+        .kpi-execucao { border-bottom-color: var(--c-execucao); }
+        .kpi-aprovacao { border-bottom-color: var(--c-aprovacao); }
+        .kpi-programada { border-bottom-color: var(--c-programada); }
+
+        .legenda-row { display: flex; gap: 15px; justify-content: center; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 10px; }
+        .leg-item { font-size: 9px; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 6px; text-transform: uppercase; }
+        .dot { width: 10px; height: 10px; border-radius: 3px; }
+        .dot-concluida { background: var(--c-concluida); }
+        .dot-parcial { background: var(--c-parcial); }
+        .dot-aprovacao { background: var(--c-aprovacao); }
+        .dot-programada { background: var(--c-programada); }
+        .dot-execucao { background: var(--c-execucao); }
+        .dot-reprovada { background: var(--c-reprovada); }
+        .dot-cancelada { background: var(--c-cancelada); }
+
+        /* DESTAQUE DIA ATUAL */
+        .col-hoje { 
+            background-color: var(--hoje-bg) !important;
+            border-left: 2px solid var(--hoje-border) !important;
+            border-right: 2px solid var(--hoje-border) !important;
+        }
+
+        /* CARDS - MODO DETALHADO */
+        .card-sgp { background: white; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 6px; display: flex; flex-direction: column; overflow: hidden; border-bottom: 5px solid transparent; min-width: 140px; }
+        .card-header { padding: 8px 10px; }
+        .card-num-obra { font-weight: 800; font-size: 12px; color: #1e293b; display: block; }
+        .card-local { color: #64748b; font-size: 9px; font-weight: 700; text-transform: uppercase; display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+        .card-body { display: flex; background: #fff; border-top: 1px solid #f1f5f9; }
+        .card-pes-area { flex: 1; padding: 6px 10px; }
+        .card-pes-label { font-size: 8px; font-weight: 800; color: #94a3b8; }
+        .card-pes-val { font-size: 11px; font-weight: 700; color: #1e293b; }
+        .card-time-area { background: var(--time-bg); color: var(--time-text); padding: 6px; min-width: 55px; text-align: center; font-weight: 700; font-size: 10px; display: flex; flex-direction: column; justify-content: center; }
+
+        /* CORES DE STATUS */
+        .br-concluida { border-bottom-color: var(--c-concluida); }
+        .br-parcial { border-bottom-color: var(--c-parcial); }
+        .br-execucao { border-bottom-color: var(--c-execucao); }
+        .br-aprovacao { border-bottom-color: var(--c-aprovacao); }
+        .br-programada { border-bottom-color: var(--c-programada); }
+        .br-cancelada { border-bottom-color: var(--c-cancelada); }
+        .br-reprovada { border-bottom-color: var(--c-reprovada); }
+
+        /* MODO COMPACTO */
+        .modo-compacto .card-sgp { border: none !important; height: 26px; justify-content: center; margin-bottom: 3px; min-width: 100px; }
+        .modo-compacto .card-sgp.br-concluida { background-color: var(--c-concluida) !important; }
+        .modo-compacto .card-sgp.br-parcial { background-color: var(--c-parcial) !important; }
+        .modo-compacto .card-sgp.br-execucao { background-color: var(--c-execucao) !important; }
+        .modo-compacto .card-sgp.br-aprovacao { background-color: var(--c-aprovacao) !important; }
+        .modo-compacto .card-sgp.br-programada { background-color: var(--c-programada) !important; }
+        .modo-compacto .card-sgp.br-cancelada { background-color: var(--c-cancelada) !important; }
+        .modo-compacto .card-sgp.br-reprovada { background-color: var(--c-reprovada) !important; }
+
+        .modo-compacto .card-num-obra { color: white !important; text-align: center; font-size: 11px; width: 100%; }
+        .modo-compacto .card-body, .modo-compacto .card-local { display: none !important; }
+        .modo-compacto .card-header { padding: 0; display: flex; align-items: center; justify-content: center; height: 100%; }
+
+        /* TABELA */
+        .grid-container { flex: 1; overflow: auto; background: white; }
+        table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+        thead th { position: sticky; top: 0; z-index: 50; background: #f8fafc; padding: 12px 5px; font-size: 10px; font-weight: 800; border-bottom: 2px solid #e2e8f0; border-right: 1px solid #e2e8f0; width: 160px; color: #475569; }
+        .col-eq { position: sticky; left: 0; z-index: 100; background: #f8fafc !important; width: 110px !important; border-right: 2px solid #e2e8f0; font-weight: 800; font-size: 11px; text-align: center; color: #1e293b; }
+        td { border-right: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; padding: 6px; vertical-align: top; }
+
+        .btn-home { position: fixed; bottom: 25px; right: 25px; background: #2563eb; color: white; width: 45px; height: 45px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 1000; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
+    </style>
+</head>
+<body id="mainBody" class="modo-compacto"> 
+<div class="layout">
+    <header>
+        <div style="font-weight: 800; font-size: 16px;">⚡ ENGETEL - PLANEJAMENTO</div>
+        <div class="controls">
+            <button id="btnToggleModo" class="btn-ui active" onclick="toggleVisao()">
+                <i data-lucide="layout-grid"></i> <span id="txtModo">COMPACTO</span>
+            </button>
+            <input type="text" id="iptBusca" class="input-ui" placeholder="Filtrar..." oninput="renderizar()">
+            <select id="selAno" class="input-ui" onchange="renderizar()"></select>
+            <select id="selMes" class="input-ui" onchange="renderizar()"></select>
+        </div>
+    </header>
+
+    <div class="dashboard-top">
+        <div class="kpi-container">
+            <div class="kpi-card kpi-total" onclick="setFiltroStatus('TODOS')">
+                <span class="kpi-label">TOTAL NO MÊS</span>
+                <span class="kpi-value" id="kpi-total">0</span>
+            </div>
+            <div class="kpi-card kpi-concluida" onclick="setFiltroStatus('CONCLUIDA')">
+                <span class="kpi-label">CONCLUÍDA</span>
+                <span class="kpi-value" id="kpi-ok">0</span>
+            </div>
+            <div class="kpi-card kpi-execucao" onclick="setFiltroStatus('EXECUCAO')">
+                <span class="kpi-label">EM EXECUÇÃO</span>
+                <span class="kpi-value" id="kpi-exec">0</span>
+            </div>
+            <div class="kpi-card kpi-aprovacao" onclick="setFiltroStatus('APROVACAO')">
+                <span class="kpi-label">EM APROVAÇÃO</span>
+                <span class="kpi-value" id="kpi-aprov">0</span>
+            </div>
+            <div class="kpi-card kpi-programada" onclick="setFiltroStatus('PROGRAMADA')">
+                <span class="kpi-label">PROGRAMADA</span>
+                <span class="kpi-value" id="kpi-prog">0</span>
+            </div>
+        </div>
+
+        <div class="legenda-row">
+            <div class="leg-item"><span class="dot dot-concluida"></span> CONCLUÍDA</div>
+            <div class="leg-item"><span class="dot dot-parcial"></span> PARCIAL</div>
+            <div class="leg-item"><span class="dot dot-aprovacao"></span> EM APROVAÇÃO</div>
+            <div class="leg-item"><span class="dot dot-programada"></span> PROGRAMADA</div>
+            <div class="leg-item"><span class="dot dot-execucao"></span> EM EXECUÇÃO</div>
+            <div class="leg-item"><span class="dot dot-reprovada"></span> REPROVADA</div>
+            <div class="leg-item"><span class="dot dot-cancelada"></span> CANCELADA</div>
+        </div>
+    </div>
+
+    <div class="grid-container">
+        <table>
+            <thead id="headDias"></thead>
+            <tbody id="corpoGrade"></tbody>
+        </table>
+    </div>
+</div>
+
+<button class="btn-home" onclick="window.location.href='Menu Geral.html'"><i data-lucide="home"></i></button>
+
+<script>
+    const dbName = "SGP_Database";
+    let bancoDadosGlobal = [];
+    let filtroStatusAtual = 'TODOS';
+    const EQUIPES_FIXAS = ["ENG-CTCS01", "ENG-CTCS02", "ENG-LMTK01", "ENG-LVCS01", "ENG-LEVE01"];
+
+    function toggleVisao() {
+        const body = document.getElementById('mainBody');
+        const txt = document.getElementById('txtModo');
+        const btn = document.getElementById('btnToggleModo');
+        
+        body.classList.toggle('modo-compacto');
+        
+        if(body.classList.contains('modo-compacto')) {
+            txt.innerText = "COMPACTO";
+            btn.classList.add('active');
+        } else {
+            txt.innerText = "DETALHADO";
+            btn.classList.remove('active');
+        }
+    }
+
+    function setFiltroStatus(s) { filtroStatusAtual = s; renderizar(); }
+
+    function extrairApenasHorario(str) {
+        if (!str) return "--:--";
+        let match = str.match(/(\d{2}:\d{2})/);
+        return match ? match[1] : str.trim();
+    }
+
+    const getStatusStyle = (s) => {
+        s = String(s).toUpperCase();
+        if (s.includes("CONCLU") && !s.includes("PARCIAL")) return { border: "br-concluida", grupo: "CONCLUIDA" };
+        if (s.includes("PARCIAL") || s.includes("EXECU")) return { border: "br-execucao", grupo: "EXECUCAO" };
+        if (s.includes("APROV")) return { border: "br-aprovacao", grupo: "APROVACAO" };
+        if (s.includes("CANCEL")) return { border: "br-cancelada", grupo: "CANCELADA" };
+        if (s.includes("REPROV")) return { border: "br-reprovada", grupo: "REPROVADA" };
+        return { border: "br-programada", grupo: "PROGRAMADA" };
+    };
+
+    async function carregarDados() {
+        const db = await new Promise(res => {
+            const req = indexedDB.open(dbName, 1);
+            req.onsuccess = e => res(e.target.result);
+        });
+        const store = db.transaction("csv_files", "readonly").objectStore("csv_files").get("prog");
+        store.onsuccess = () => {
+            Papa.parse(store.result, {
+                header: false, skipEmptyLines: true,
+                complete: function(r) {
+                    bancoDadosGlobal = r.data.slice(1).map(cols => {
+                        if (!cols[18]) return null;
+                        const p = cols[18].split(' ')[0].split('/');
+                        let eq = cols.find(c => String(c).toUpperCase().includes("ENG-")) || "EQUIPE N/I";
+                        return {
+                            id: String(cols[0]).trim(), local: String(cols[13]).trim(), pes: String(cols[31]).trim(),
+                            hIni: extrairApenasHorario(cols[69]), hFim: extrairApenasHorario(cols[70]),
+                            status: String(cols[10]).trim(), equipe: eq.trim().toUpperCase(),
+                            dia: p[0], mes: p[1], ano: p[2]
+                        };
+                    }).filter(x => x);
+                    
+                    const anos = [...new Set(bancoDadosGlobal.map(o => o.ano))].sort((a,b)=>b-a);
+                    document.getElementById('selAno').innerHTML = anos.map(a=>`<option value="${a}">${a}</option>`).join('');
+                    const mesesBr = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+                    document.getElementById('selMes').innerHTML = mesesBr.map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}">${m}</option>`).join('');
+                    
+                    const hj = new Date();
+                    document.getElementById('selMes').value = String(hj.getMonth()+1).padStart(2,'0');
+                    document.getElementById('selAno').value = hj.getFullYear();
+                    renderizar();
+                }
+            });
+        };
+    }
+
+    function renderizar() {
+        const anoSelecao = document.getElementById('selAno').value;
+        const mesSelecao = document.getElementById('selMes').value;
+        const busca = document.getElementById('iptBusca').value.toUpperCase();
+        const uDia = new Date(anoSelecao, mesSelecao, 0).getDate();
+        const filtrados = bancoDadosGlobal.filter(o => o.mes === mesSelecao && o.ano === anoSelecao);
+        
+        const hojeObj = new Date();
+        const hojeDia = String(hojeObj.getDate()).padStart(2, '0');
+        const hojeMes = String(hojeObj.getMonth() + 1).padStart(2, '0');
+        const hojeAno = String(hojeObj.getFullYear());
+
+        let c = { tot:0, ok:0, exe:0, apr:0, prg:0 };
+        filtrados.forEach(o => {
+            if(EQUIPES_FIXAS.includes(o.equipe)) {
+                c.tot++;
+                const g = getStatusStyle(o.status).grupo;
+                if(g==='CONCLUIDA') c.ok++; else if(g==='EXECUCAO') c.exe++; else if(g==='APROVACAO') c.apr++; else if(g==='PROGRAMADA') c.prg++;
+            }
+        });
+
+        document.getElementById('kpi-total').innerText = c.tot;
+        document.getElementById('kpi-ok').innerText = c.ok;
+        document.getElementById('kpi-exec').innerText = c.exe;
+        document.getElementById('kpi-aprov').innerText = c.apr;
+        document.getElementById('kpi-prog').innerText = c.prg;
+
+        let h = `<tr><th class="col-eq">EQUIPES</th>`;
+        for(let i=1; i<=uDia; i++) {
+            const d = String(i).padStart(2, '0');
+            const classeHoje = (d === hojeDia && mesSelecao === hojeMes && anoSelecao === hojeAno) ? 'col-hoje' : '';
+            h += `<th class="${classeHoje}">${d}/${mesSelecao}</th>`;
+        }
+        document.getElementById('headDias').innerHTML = h + `</tr>`;
+
+        let b = "";
+        EQUIPES_FIXAS.forEach(eq => {
+            b += `<tr><td class="col-eq">${eq.replace('-', '-<br>')}</td>`;
+            for(let i=1; i<=uDia; i++) {
+                const d = String(i).padStart(2, '0');
+                const classeHoje = (d === hojeDia && mesSelecao === hojeMes && anoSelecao === hojeAno) ? 'col-hoje' : '';
+                let cards = "";
+                filtrados.filter(o => o.equipe === eq && o.dia === d).forEach(o => {
+                    const st = getStatusStyle(o.status);
+                    if((!busca || o.id.includes(busca) || eq.includes(busca)) && (filtroStatusAtual === 'TODOS' || st.grupo === filtroStatusAtual)) {
+                        cards += `
+                            <div class="card-sgp ${st.border}">
+                                <div class="card-header">
+                                    <span class="card-num-obra">${o.id}</span>
+                                    <span class="card-local"><i data-lucide="map-pin" style="width:10px"></i> ${o.local}</span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="card-pes-area">
+                                        <div class="card-pes-label">PES:</div>
+                                        <div class="card-pes-val">${o.pes}</div>
+                                    </div>
+                                    <div class="card-time-area"><div>${o.hIni}</div><div>${o.hFim}</div></div>
+                                </div>
+                            </div>`;
+                    }
+                });
+                b += `<td class="${classeHoje}">${cards}</td>`;
+            }
+            b += `</tr>`;
+        });
+        document.getElementById('corpoGrade').innerHTML = b;
+        lucide.createIcons();
+    }
+    window.onload = carregarDados;
+</script>
+</body>
+</html>

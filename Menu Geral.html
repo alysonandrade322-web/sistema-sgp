@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<link rel="manifest" href="manifest.json">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+<head>
+    <meta charset="UTF-8">
+    <title>SGP - Gestão e Planejamento de Obras</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-deep: #020617;
+            --accent: #3b82f6;
+            --glass: rgba(15, 23, 42, 0.7);
+            --border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --money: #10b981; /* Cor para o financeiro */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-deep);
+            position: relative;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, transparent 70%);
+            top: -150px;
+            right: -150px;
+            z-index: 0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px; /* Aumentado levemente para acomodar 4 cards */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 5vh;
+        }
+
+        .bolt-logo {
+            font-size: 45px;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 15px var(--accent));
+        }
+
+        .brand h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* Ajustado para 4 colunas */
+            gap: 20px;
+            width: 100%;
+        }
+
+        .row-center {
+            grid-column: span 4; /* Ocupa as 4 colunas */
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .nav-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            padding: 30px 20px;
+            border-radius: 24px;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 100%;
+        }
+
+        .nav-card:hover { 
+            transform: translateY(-8px); 
+            border-color: var(--accent);
+            box-shadow: 0 15px 35px rgba(59, 130, 246, 0.15);
+        }
+
+        .nav-card .icon-box { font-size: 32px; margin-bottom: 12px; }
+        .nav-card h2 { font-size: 0.85rem; font-weight: 700; color: white; text-transform: uppercase; text-align: center; letter-spacing: 0.5px; }
+        .nav-card p { font-size: 0.75rem; color: var(--text-dim); margin-top: 6px; text-align: center; }
+
+        /* Estilo para o Financeiro */
+        .card-fin:hover { border-color: var(--money); box-shadow: 0 15px 35px rgba(16, 185, 129, 0.15); }
+
+        .config-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: 0.3s;
+            text-decoration: none;
+            z-index: 10;
+        }
+
+        .config-btn:hover { background: var(--accent); color: white; transform: rotate(90deg); }
+
+        .config-label {
+            position: fixed;
+            bottom: 45px;
+            right: 95px;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+
+        @media (max-width: 1100px) {
+            .menu-grid { grid-template-columns: repeat(2, 1fr); }
+            .row-center { grid-column: span 2; flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="brand">
+            <div class="bolt-logo">⚡</div>
+            <h1>SGP - Gestão e Planejamento de Obras</h1>
+        </div>
+
+        <nav class="menu-grid">
+            <a href="SGP - Carteira de Obras.html" class="nav-card">
+                <div class="icon-box">📋</div>
+                <h2>Carteira de Obras</h2>
+                <p>Status e Regional</p>
+            </a>
+
+            <a href="SGP - Planejamento de Obras.html" class="nav-card">
+                <div class="icon-box">📅</div>
+                <h2>Programação de Obras</h2>
+                <p>Grade e Escala de Equipes</p>
+            </a>
+
+            <a href="SGP - Reprogramação de Obras.html" class="nav-card">
+                <div class="icon-box">🔄</div>
+                <h2>Reprogramação</h2>
+                <p>Status e Histórico</p>
+            </a>
+
+            <a href="SGP - Financeiro.html" class="nav-card card-fin">
+                <div class="icon-box">💰</div>
+                <h2>Performance Financeira</h2>
+                <p>Faturamento e Produtividade</p>
+            </a>
+
+            <div class="row-center">
+                <a href="SGP - Gestão de Materiais.html" class="nav-card">
+                    <div class="icon-box">📦</div>
+                    <h2>Gestão de Materiais</h2>
+                    <p>Estoque e Insumos</p>
+                </a>
+
+                <a href="SGP - Ajuste de Materiais.html" class="nav-card">
+                    <div class="icon-box">⚖️</div>
+                    <h2>Ajuste de Materiais</h2>
+                    <p>Encerramento de Obras</p>
+                </a>
+
+                <a href="SGP - Monitoramento de TCI.html" class="nav-card">
+                    <div class="icon-box">📊</div>
+                    <h2>Monitoramento de TCI</h2>
+                    <p>Dashboards e Indicadores</p>
+                </a>
+            </div>
+        </nav>
+    </div>
+
+    <div class="config-label">Importar Dados</div>
+    <a href="SGP - Importador CSV.html" class="config-btn" title="Importador de Dados">
+        <i data-lucide="settings"></i>
+    </a>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

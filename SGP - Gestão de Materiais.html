@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>SGP - Gestão Estratégica de Materiais</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-body: #f8fafc; --bg-header: #0f172a; --bg-card: #ffffff;
+            --accent: #3b82f6; --border: #e2e8f0; --text-dark: #1e293b;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; 
+        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-body); color: var(--text-dark); margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .top-nav { background: var(--bg-header); padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; color: white; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; text-transform: uppercase; }
+        .nav-controls { display: flex; gap: 12px; align-items: center; }
+        .search-box { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 6px; width: 220px; }
+        .search-box input { background: transparent; border: none; outline: none; color: white; width: 100%; font-size: 12px; }
+        select { background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 6px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+        
+        .btn-export { background: var(--success); color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 11px; text-transform: uppercase; transition: 0.2s; }
+
+        .main-content { padding: 20px 30px; display: flex; flex-direction: column; flex-grow: 1; overflow: hidden; }
+        .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 20px; }
+        .kpi-card { background: var(--bg-card); padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border-bottom: 4px solid #cbd5e1; cursor: pointer; }
+        .kpi-card.c-success { border-bottom-color: var(--success); }
+        .kpi-card.c-danger { border-bottom-color: var(--danger); }
+        .kpi-card.c-warning { border-bottom-color: var(--warning); }
+        .kpi-label { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+        .kpi-value { font-size: 26px; font-weight: 800; display: block; margin-top: 5px; }
+
+        .table-container { background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); flex-grow: 1; overflow: hidden; display: flex; flex-direction: column; }
+        .table-wrapper { overflow-y: auto; flex-grow: 1; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+        thead { position: sticky; top: 0; z-index: 10; background: var(--bg-header); }
+        th { padding: 14px 15px; color: white; font-size: 10px; font-weight: 700; text-transform: uppercase; text-align: left; }
+        td { padding: 10px 15px; border-bottom: 1px solid var(--border); }
+        
+        .pill { padding: 4px 8px; border-radius: 4px; font-weight: 800; font-size: 9px; text-transform: uppercase; display: inline-block; min-width: 70px; text-align: center; }
+        
+        #home-btn { position: fixed; bottom: 25px; right: 25px; width: 50px; height: 50px; background: #0f172a; border-radius: 50%; display: flex; justify-content: center; align-items: center; text-decoration: none; color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 100; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <div class="brand">⚡ ENGETEL – GESTÃO DE MATERIAIS</div>
+        <div class="nav-controls">
+            <div class="search-box"><input type="text" id="busca-material" placeholder="Filtrar código ou material..." onkeyup="renderizar()"></div>
+            <select id="filtro-mes" onchange="processarDados()">
+                <option value="GERAL">MÊS: TODOS</option>
+                <option value="01">JANEIRO</option><option value="02">FEVEREIRO</option>
+                <option value="03">MARÇO</option><option value="04">ABRIL</option>
+                <option value="05">MAIO</option><option value="06">JUNHO</option>
+                <option value="07">JULHO</option><option value="08">AGOSTO</option>
+                <option value="09">SETEMBRO</option><option value="10">OUTUBRO</option>
+                <option value="11">NOVEMBRO</option><option value="12">DEZEMBRO</option>
+            </select>
+            <button class="btn-export" onclick="exportarRelatorios()">📥 Exportar Relatórios</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="kpi-row">
+            <div class="kpi-card c-success" onclick="filtrarStatus('TODOS')">
+                <span class="kpi-label">Itens Orçados</span>
+                <span class="kpi-value" id="val-total">0</span>
+            </div>
+            <div class="kpi-card c-danger" onclick="filtrarStatus('FALTA')">
+                <span class="kpi-label">Faltas Reais</span>
+                <span class="kpi-value" id="val-faltas">0</span>
+            </div>
+            <div class="kpi-card c-warning" onclick="filtrarStatus('PARCIAL')">
+                <span class="kpi-label">Atend. Parcial</span>
+                <span class="kpi-value" id="val-parcial">0</span>
+            </div>
+            <div class="kpi-card"><span class="kpi-label">Cobertura</span><span class="kpi-value" id="val-cobertura">0%</span></div>
+            <div class="kpi-card"><span class="kpi-label">Filtro Ativo</span><span class="kpi-value" id="val-status-view" style="font-size:14px">TODOS</span></div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descrição</th>
+                            <th class="text-center">Depósito</th>
+                            <th class="text-right">Demanda</th>
+                            <th class="text-right">Estoque</th>
+                            <th class="text-right">Falta</th>
+                            <th class="text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo-tabela"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <a href="Menu Geral.html" id="home-btn">🏠</a>
+
+    <script>
+        const dbName = "SGP_Database";
+        let dadosMateriais = [];
+        let dadosAnaliticos = []; // Para o relatório detalhado por obra
+        let filtroAtivo = 'TODOS';
+
+        const limpar = (t) => t ? t.toString().replace(/["']/g, "").trim().toUpperCase() : "";
+        const pFloat = (v) => {
+            if (!v) return 0;
+            let s = v.toString().trim();
+            if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+            else s = s.replace(',', '.');
+            return parseFloat(s) || 0;
+        };
+
+        async function processarDados() {
+            const request = indexedDB.open(dbName, 1);
+            request.onsuccess = async (event) => {
+                const db = event.target.result;
+                const tx = db.transaction("csv_files", "readonly");
+                const store = tx.objectStore("csv_files");
+                const getFile = (name) => new Promise(res => { store.get(name).onsuccess = (e) => res(e.target.result || ""); });
+
+                const [prog, reprog, estoque, status] = await Promise.all([
+                    getFile('prog'), getFile('reprog'), getFile('estoque'), getFile('status')
+                ]);
+
+                if (!reprog) return;
+                const detectSep = (txt) => txt.includes(';') ? ';' : ',';
+                const mesFiltro = document.getElementById('filtro-mes').value;
+
+                const mapMes = {};
+                if(prog) {
+                    prog.split(/\r?\n/).forEach(linha => {
+                        const c = linha.split(detectSep(prog));
+                        if (c[0]) mapMes[limpar(c[0])] = c[18]?.split('/')[1] || "";
+                    });
+                }
+
+                const mapDep = {};
+                if(status) {
+                    status.split(/\r?\n/).forEach(linha => {
+                        const c = linha.split(detectSep(status));
+                        if (c[0]) mapDep[limpar(c[0])] = (limpar(c[3]) === "TARAUACÁ" || limpar(c[3]) === "FEIJÓ") ? "2165" : "2161";
+                    });
+                }
+
+                let mapEstoqueGlobal = {};
+                if(estoque) {
+                    estoque.split(/\r?\n/).forEach(linha => {
+                        const c = linha.split(detectSep(estoque));
+                        if (c[1] && c[2]) mapEstoqueGlobal[`${limpar(c[1])}-${limpar(c[2])}`] = pFloat(c[8]);
+                    });
+                }
+
+                const consolidado = {};
+                dadosAnaliticos = []; // Reset analítico
+
+                reprog.split(/\r?\n/).slice(1).forEach(linha => {
+                    const c = linha.split(detectSep(reprog));
+                    const idObra = limpar(c[0]);
+                    if (idObra && limpar(c[16]) === "I") {
+                        if (mesFiltro !== "GERAL" && mapMes[idObra] !== mesFiltro) return;
+                        
+                        const dep = mapDep[idObra] || "2161";
+                        const cod = limpar(c[18]);
+                        const desc = c[19] || "SEM DESCRIÇÃO";
+                        const qtd = pFloat(c[20]);
+                        const chave = `${cod}-${dep}`;
+
+                        // Alimenta o consolidado (Resumo)
+                        if (!consolidado[chave]) consolidado[chave] = { cod, desc, dep, totalObra: 0 };
+                        consolidado[chave].totalObra += qtd;
+
+                        // Alimenta o analítico (Por Obra)
+                        dadosAnaliticos.push({ idObra, cod, desc, dep, qtd });
+                    }
+                });
+
+                dadosMateriais = Object.values(consolidado).map(item => {
+                    const saldo = mapEstoqueGlobal[`${item.cod}-${item.dep}`] || 0;
+                    const falta = item.totalObra - saldo;
+                    let statusTipo = "FALTA";
+                    if (saldo >= item.totalObra) statusTipo = "OK";
+                    else if (saldo > 0) statusTipo = "PARCIAL";
+                    return { ...item, saldo, falta: falta > 0 ? falta : 0, statusTipo };
+                });
+                renderizar();
+            };
+        }
+
+        function renderizar() {
+            const busca = document.getElementById('busca-material').value.toUpperCase();
+            const tbody = document.getElementById('corpo-tabela');
+            tbody.innerHTML = "";
+            let t = 0, f = 0, p = 0, ok = 0;
+
+            dadosMateriais.forEach(item => {
+                const matchesBusca = item.cod.includes(busca) || item.desc.toUpperCase().includes(busca);
+                const matchesFiltro = (filtroAtivo === 'TODOS' || filtroAtivo === item.statusTipo);
+                
+                t++;
+                if (item.statusTipo === "OK") ok++;
+                else if (item.statusTipo === "PARCIAL") p++;
+                else f++;
+
+                if (matchesBusca && matchesFiltro) {
+                    let pillStyle = item.statusTipo === "OK" ? 'background:#dcfce7;color:#15803d' : 
+                                    item.statusTipo === "PARCIAL" ? 'background:#fef9c3;color:#854d0e' : 
+                                    'background:#fee2e2;color:#b91c1c';
+
+                    tbody.innerHTML += `<tr>
+                        <td style="font-weight:700">${item.cod}</td>
+                        <td>${item.desc}</td>
+                        <td class="text-center"><b>${item.dep}</b></td>
+                        <td class="text-right">${item.totalObra.toFixed(1)}</td>
+                        <td class="text-right" style="color:#10b981">${item.saldo.toFixed(1)}</td>
+                        <td class="text-right" style="color:${item.falta > 0 ? '#ef4444' : '#94a3b8'}"><b>${item.falta.toFixed(1)}</b></td>
+                        <td class="text-center"><span class="pill" style="${pillStyle}">${item.statusTipo}</span></td>
+                    </tr>`;
+                }
+            });
+
+            document.getElementById('val-total').innerText = t;
+            document.getElementById('val-faltas').innerText = f;
+            document.getElementById('val-parcial').innerText = p;
+            document.getElementById('val-cobertura').innerText = t > 0 ? ((ok/t)*100).toFixed(0) + "%" : "0%";
+        }
+
+        function filtrarStatus(status) {
+            filtroAtivo = status;
+            document.getElementById('val-status-view').innerText = status;
+            renderizar();
+        }
+
+        function exportarRelatorios() {
+            if (dadosMateriais.length === 0) return alert("Sem dados para exportar.");
+            
+            const formatExcel = (n) => n.toFixed(2).replace('.', ',');
+
+            // 1. RELATÓRIO RESUMO (IGUAL À TELA)
+            let resumoHTML = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"><style>.num { mso-number-format:"\#\,\#\#0\.00"; }</style></head>
+                <body><h3>RESUMO GERAL DE MATERIAIS</h3><table>
+                <tr style="background:#0f172a; color:#ffffff; font-weight:bold;">
+                    <td>CÓDIGO</td><td>DESCRIÇÃO</td><td>DEPÓSITO</td><td>DEMANDA TOTAL</td><td>ESTOQUE</td><td>FALTA</td><td>STATUS</td>
+                </tr>`;
+            dadosMateriais.forEach(i => {
+                resumoHTML += `<tr><td>${i.cod}</td><td>${i.desc}</td><td>${i.dep}</td><td class="num">${formatExcel(i.totalObra)}</td><td class="num">${formatExcel(i.saldo)}</td><td class="num">${formatExcel(i.falta)}</td><td>${i.statusTipo}</td></tr>`;
+            });
+            resumoHTML += `</table></body></html>`;
+
+            // 2. RELATÓRIO ANALÍTICO (POR NÚMERO DE OBRA)
+            let detalhadoHTML = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"><style>.num { mso-number-format:"\#\,\#\#0\.00"; }</style></head>
+                <body><h3>DETALHAMENTO DE MATERIAIS POR OBRA</h3><table>
+                <tr style="background:#2563eb; color:#ffffff; font-weight:bold;">
+                    <td>ID OBRA</td><td>CÓDIGO</td><td>DESCRIÇÃO</td><td>DEPÓSITO</td><td>QTD NECESSÁRIA</td>
+                </tr>`;
+            dadosAnaliticos.sort((a,b) => a.idObra.localeCompare(b.idObra)).forEach(i => {
+                detalhadoHTML += `<tr><td>${i.idObra}</td><td>${i.cod}</td><td>${i.desc}</td><td>${i.dep}</td><td class="num">${formatExcel(i.qtd)}</td></tr>`;
+            });
+            detalhadoHTML += `</table></body></html>`;
+
+            // FUNÇÃO PARA BAIXAR
+            const baixar = (html, nome) => {
+                const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = nome;
+                a.click();
+            };
+
+            baixar(resumoHTML, "SGP_Gestao_Materiais_RESUMO.xls");
+            setTimeout(() => baixar(detalhadoHTML, "SGP_Gestao_Materiais_DETALHADO_POR_OBRA.xls"), 500);
+        }
+
+        window.onload = processarDados;
+    </script>
+</body>
+</html>
